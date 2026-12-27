@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BLOCK, TINT, elements, useStore, type Element } from './store'
 import { aufbau, block, config, L, ORBITALS } from './chem'
+import { Isotopes, Spectra, STATES, TABS, Temperature, Trends, heat, state } from './Panels'
+import { Explore, Resources, fieldColour } from './Explore'
 import './style.css'
 const Atom = lazy(() => import('./Atom'))
 const tint = (e: Element, by: string) => (by === 'block' ? BLOCK[block(e.z)] : TINT[e.category])
@@ -78,7 +80,7 @@ function Info() {
 }
 
 function Table() {
-  const { z, query, colorBy, quiz, score, feedback, set, pick } = useStore()
+  const { field, measure, year, tab, prop, temp, z, query, colorBy, quiz, score, feedback, set, pick } = useStore()
   const q = query.trim().toLowerCase()
   const match = (e: Element) => !q || e.name.toLowerCase().startsWith(q) || e.symbol.toLowerCase() === q || String(e.z) === q
   const hits = q && quiz === null ? elements.filter(match).slice(0, 6) : []
@@ -98,15 +100,46 @@ function Table() {
       <div className="scroll"><div className="grid">
         {elements.map(e => (
           <button key={e.z} aria-label={`${e.name}, ${e.z}`} aria-pressed={e.z === z} className={match(e) ? '' : 'dim'}
-            style={{ gridRow: e.row, gridColumn: e.col, background: tint(e, colorBy) }} onClick={() => pick(e.z)}>
+            style={{ gridRow: e.row, gridColumn: e.col, ['--c' as string]: tab === 'explore' ? fieldColour(e.z, field, measure, year) : tab === 'trends' ? heat(e.z, prop) : tab === 'temperature' ? STATES[state(e.z, temp)] : tint(e, colorBy) }} onClick={() => pick(e.z)}>
             <small>{e.z}</small><b>{e.symbol}</b>
           </button>
         ))}
       </div></div>
-      <ul className="key">{Object.entries(colorBy === 'block' ? BLOCK : TINT).map(([name, c]) =>
-        <li key={name}><i style={{ background: c }} />{colorBy === 'block' ? `${name}-block` : name}</li>)}</ul>
+      {tab !== 'explore' && tab !== 'trends' && tab !== 'temperature' && <ul className="key">{Object.entries(colorBy === 'block' ? BLOCK : TINT).map(([name, c]) =>
+        <li key={name}><i style={{ background: c }} />{colorBy === 'block' ? `${name}-block` : name}</li>)}</ul>}
     </section>
   )
+}
+
+function Side() {
+  const { tab, set } = useStore()
+  const panel = { element: <Info />, trends: <Trends />, temperature: <Temperature />, spectra: <Spectra />, isotopes: <Isotopes />, explore: <Explore />, resources: <Resources /> }
+  return (
+    <div className="side">
+      <div className="tabs" role="tablist">{TABS.map(t =>
+        <button key={t} role="tab" aria-selected={t === tab} onClick={() => set({ tab: t, mass: null })}>{t[0].toUpperCase() + t.slice(1)}</button>)}</div>
+      <div role="tabpanel">{panel[tab]}</div>
+    </div>
+  )
+}
+
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => {
+    let saved: string | null = null
+    try { saved = localStorage.getItem('theme') } catch { /* storage blocked */ }
+    return saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  })
+  useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light' }, [dark])
+  const label = dark ? 'Switch to light mode' : 'Switch to dark mode'
+  return <button className="icon" aria-label={label} title={label} onClick={() => {
+    setDark(!dark)
+    try { localStorage.setItem('theme', dark ? 'light' : 'dark') } catch { /* storage blocked */ }
+  }}>
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      {dark ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.500 17.500 19 19M5 19l1.500-1.500M17.500 6.500 19 5" /></>
+        : <path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z" />}
+    </svg>
+  </button>
 }
 
 function App() {
@@ -122,8 +155,8 @@ function App() {
   }, [])
   return (
     <main>
-      <h1>The periodic table, atom by atom</h1>
-      <div className="layout"><Table /><Stage /><Info /></div>
+      <div className="top"><h1>The periodic table, atom by atom</h1><ThemeToggle /></div>
+      <div className="layout"><Table /><Stage /><Side /></div>
     </main>
   )
 }

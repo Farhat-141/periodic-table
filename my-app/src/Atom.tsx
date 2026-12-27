@@ -5,7 +5,7 @@ import { Color, InstancedMesh, Object3D } from 'three'
 import { elements, useStore } from './store'
 import { sample } from './chem'
 
-const RED = '#c0442c', BLUE = '#1d4f91', GREY = '#9a9da3'
+const RED = '#c0442c', BLUE = '#3b7fd4', GREY = '#9a9da3'
 const dummy = new Object3D()
 function place(mesh: InstancedMesh, i: number, x: number, y: number, z: number) {
   dummy.position.set(x, y, z); dummy.updateMatrix(); mesh.setMatrixAt(i, dummy.matrix)
@@ -77,7 +77,7 @@ function Cloud({ n, l, m }: { n: number; l: number; m: number }) {
 }
 
 export default function Atom({ orbital }: { orbital: { n: number; l: number; m: number } }) {
-  const { z, view, paused } = useStore()
+  const { z, view, paused, mass } = useStore()
   const el = elements[z - 1]
   const outer = view === 'cloud' ? 6 : 2.2 + el.shells.length * 0.8
   return (
@@ -86,7 +86,7 @@ export default function Atom({ orbital }: { orbital: { n: number; l: number; m: 
       <directionalLight position={[5, 8, 6]} intensity={2} />
       {view === 'shells' ? (
         <>
-          <Nucleus protons={z} total={Math.round(parseFloat(el.mass.replace('[', '')))} />
+          <Nucleus protons={z} total={mass ?? Math.round(parseFloat(el.mass.replace('[', '')))} />
           {el.shells.map((n, i) => <Shell key={i} index={i} count={n} />)}
         </>
       ) : <Cloud {...orbital} />}

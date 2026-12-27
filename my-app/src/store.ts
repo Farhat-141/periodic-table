@@ -9,19 +9,20 @@ export const TINT: Record<string, string> = {
 }
 export const BLOCK: Record<string, string> = { s: '#f2c4b8', p: '#c4e3bd', d: '#c9d8ea', f: '#efcddd' }
 type State = {
+  tab: 'element' | 'trends' | 'temperature' | 'spectra' | 'isotopes' | 'explore' | 'resources'; field: string; measure: 'conduct' | 'tc' | 'dens' | 'stiff'; year: number; prop: 'en' | 'radius' | 'ion'; temp: number; mass: number | null
   z: number; query: string; colorBy: 'category' | 'block'; paused: boolean; view: 'shells' | 'cloud'
   shell: number | null; quiz: number | null; score: number; feedback: string
   set: (s: Partial<State>) => void; pick: (z: number) => void
 }
 const random = () => 1 + Math.floor(Math.random() * 36)
 export const useStore = create<State>((set, get) => ({
-  z: 6, query: '', colorBy: 'category', view: 'shells', shell: null, quiz: null, score: 0, feedback: '', set,
+  tab: 'element', field: 'engineering', measure: 'conduct', year: 1869, prop: 'en', temp: 298, mass: null, z: 6, query: '', colorBy: 'category', view: 'shells', shell: null, quiz: null, score: 0, feedback: '', set,
   paused: matchMedia('(prefers-reduced-motion: reduce)').matches,
   pick: z => {
     const { quiz, score } = get()
-    if (quiz === null) return set({ z, shell: null, query: '' })
+    if (quiz === null) return set({ z, shell: null, query: '', mass: null })
     if (z !== quiz) return set({ feedback: `That is ${elements[z - 1].name}. Try again.` })
     let next = random(); while (next === z) next = random()
-    set({ z, shell: null, quiz: next, score: score + 1, feedback: `Correct, that is ${elements[z - 1].name}.` })
+    set({ z, mass: null, shell: null, quiz: next, score: score + 1, feedback: `Correct, that is ${elements[z - 1].name}.` })
   },
 }))
